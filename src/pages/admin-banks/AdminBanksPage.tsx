@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Building2, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -19,11 +19,12 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/QueryState'
 
 const bankSchema = z.object({
-  code: z.string().trim().min(1, 'Введите code').max(32),
+  code: z.string().trim().min(1, 'Введите код').max(32),
   title: z.string().trim().min(1, 'Введите название').max(128),
+  sendTitle: z.string().trim().max(128, 'Не более 128 символов'),
+  receiptTitle: z.string().trim().max(128, 'Не более 128 символов'),
   enabled: z.boolean(),
   sortOrder: z.number({ error: 'Введите порядок' }).int(),
-  aliasesText: z.string(),
 })
 
 type BankFormValues = z.infer<typeof bankSchema>
@@ -33,19 +34,15 @@ const emptyValues: BankFormValues = {
   title: '',
   enabled: true,
   sortOrder: 100,
-  aliasesText: '',
+  sendTitle: '',
+  receiptTitle: '',
 }
 
 function toPayload(values: BankFormValues): AdminBankPayload {
   return {
-    code: values.code.trim(),
-    title: values.title.trim(),
-    enabled: values.enabled,
-    sortOrder: values.sortOrder,
-    aliases: values.aliasesText
-      .split('\n')
-      .map((alias) => alias.trim())
-      .filter(Boolean),
+    ...values,
+    sendTitle: values.sendTitle || null,
+    receiptTitle: values.receiptTitle || null,
   }
 }
 
@@ -55,7 +52,8 @@ function toFormValues(bank: AdminBank): BankFormValues {
     title: bank.title,
     enabled: bank.enabled,
     sortOrder: bank.sortOrder,
-    aliasesText: bank.aliases.join('\n'),
+    sendTitle: bank.sendTitle ?? '',
+    receiptTitle: bank.receiptTitle ?? '',
   }
 }
 
@@ -68,6 +66,7 @@ export function AdminBanksPage() {
   const [bankToDelete, setBankToDelete] = useState<AdminBank | null>(null)
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -76,6 +75,7 @@ export function AdminBanksPage() {
     resolver: zodResolver(bankSchema),
     defaultValues: emptyValues,
   })
+  const defaultTitle = useWatch({ control, name: 'title' }).trim() || 'Основное название'
 
   const banks = useMemo(
     () =>
@@ -157,27 +157,51 @@ export function AdminBanksPage() {
           <div>
             <span className="page-heading__eyebrow">Админка</span>
             <h1>Банки</h1>
-            <p>Глобальный список банков и aliases для распознавания чеков.</p>
+            <p>Основное название отображается в списке банков и в заявках.</p>
           </div>
         </div>
 
         <div className="admin-banks-layout">
           <Card
             title={editingBank ? 'Редактировать банк' : 'Новый банк'}
-            description="Aliases вводятся по одному на строку"
+            description="Если поле для отправки или проверки чека пустое, используется основное название."
             icon={editingBank ? <Pencil size={17} /> : <Plus size={17} />}
           >
             <form className="admin-bank-form" onSubmit={submit} noValidate>
               <label className="form-field">
-                <span>Code</span>
-                <input type="text" placeholder="TINKOFF" {...register('code')} />
+                <span>Код</span>
+                <input type="text" placeholder="SBERBANK" maxLength={32} {...register('code')} />
                 {errors.code && <small className="form-field__error">{errors.code.message}</small>}
               </label>
               <label className="form-field">
-                <span>Название</span>
-                <input type="text" placeholder="Т-Банк" {...register('title')} />
+                <span>Основное название</span>
+                <input type="text" placeholder="Сбер" maxLength={128} {...register('title')} />
                 {errors.title && (
                   <small className="form-field__error">{errors.title.message}</small>
+                )}
+              </label>
+              <label className="form-field">
+                <span>Для отправки в чат Bybit</span>
+                <input
+                  type="text"
+                  placeholder={defaultTitle}
+                  maxLength={128}
+                  {...register('sendTitle')}
+                />
+                {errors.sendTitle && (
+                  <small className="form-field__error">{errors.sendTitle.message}</small>
+                )}
+              </label>
+              <label className="form-field">
+                <span>Для проверки чека</span>
+                <input
+                  type="text"
+                  placeholder={defaultTitle}
+                  maxLength={128}
+                  {...register('receiptTitle')}
+                />
+                {errors.receiptTitle && (
+                  <small className="form-field__error">{errors.receiptTitle.message}</small>
                 )}
               </label>
               <label className="form-field">
@@ -190,14 +214,6 @@ export function AdminBanksPage() {
               <label className="checkbox-field">
                 <input type="checkbox" {...register('enabled')} />
                 <span>Активен</span>
-              </label>
-              <label className="form-field">
-                <span>Aliases</span>
-                <textarea
-                  rows={6}
-                  placeholder="Tinkoff&#10;Тинькофф"
-                  {...register('aliasesText')}
-                />
               </label>
               <div className="admin-bank-form__actions">
                 {editingBank && (
@@ -214,7 +230,7 @@ export function AdminBanksPage() {
 
           <Card
             title="Список банков"
-            description="Используется при создании заявок и проверке чеков"
+            description="В заявках доступны только активные банки"
             icon={<Building2 size={17} />}
             action={<Badge tone="primary">{banks.length}</Badge>}
           >
@@ -236,10 +252,11 @@ export function AdminBanksPage() {
                   <div className="admin-bank-row" key={bank.id}>
                     <div>
                       <strong>{bank.title}</strong>
-                      <span>
+                      <small>
                         <span className="mono">{bank.code}</span> · порядок {bank.sortOrder}
-                      </span>
-                      {bank.aliases.length > 0 && <small>{bank.aliases.join(', ')}</small>}
+                      </small>
+                      {bank.sendTitle && <small>Чат Bybit — {bank.sendTitle}</small>}
+                      {bank.receiptTitle && <small>Проверка чека — {bank.receiptTitle}</small>}
                     </div>
                     <Badge tone={bank.enabled ? 'success' : 'neutral'}>
                       {bank.enabled ? 'Активен' : 'Выключен'}

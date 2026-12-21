@@ -1,16 +1,12 @@
-export type AdminBank = {
-  id: number
-  code: string
-  title: string
-  enabled: boolean
-  sortOrder: number
-  aliases: string[]
-}
-
 export type AdminBankPayload = {
   code: string
   title: string
+  sendTitle: string | null
+  receiptTitle: string | null
   enabled: boolean
   sortOrder: number
-  aliases: string[]
+}
+
+export type AdminBank = AdminBankPayload & {
+  id: number
 }
