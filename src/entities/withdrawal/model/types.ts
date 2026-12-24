@@ -1,6 +1,7 @@
 export type WithdrawalStatus =
   | 'NEW'
   | 'QUEUED'
+  | 'WAITING_FOR_FUNDS'
   | 'IN_WORK'
   | 'CANCELLATION_PENDING'
   | 'PAYMENT_IN_PROGRESS'
@@ -75,6 +76,8 @@ export type Withdrawal = {
   completionSeen: boolean
   queueGroupKey: string | null
   queuePosition: number | null
+  availableUsdt?: number | null
+  missingUsdt?: number | null
   bybitOrderId: string | null
   bybitOrderAmountRub: number | null
   bybitOrderQuantityUsdt: number | null

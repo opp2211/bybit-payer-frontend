@@ -1,3 +1,4 @@
+import { fundingText } from '@/entities/withdrawal/model/funding'
 import {
   ArrowLeft,
   Ban,
@@ -69,6 +70,7 @@ const PUBLIC_ID_PATTERN = /^[0-9a-f]{7}$/i
 
 const EVENT_TITLES: Record<string, string> = {
   WITHDRAWAL_CREATED: 'Заявка создана',
+  WITHDRAWAL_WAITING_FOR_FUNDS: 'Заявка ожидает пополнения',
   WITHDRAWAL_QUEUED: 'Заявка поставлена в очередь',
   WITHDRAWAL_PUBLISHED: 'Сумма опубликована в объявлении',
   ADVERTISEMENT_UPDATED: 'Объявление Bybit обновлено',
@@ -379,6 +381,15 @@ function WithdrawalSummary({
         </div>
       </div>
 
+      {withdrawal.status === 'WAITING_FOR_FUNDS' && (
+        <div className="details-alert">
+          <CircleDot size={17} />
+          <div>
+            <strong>{fundingText(withdrawal)}</strong>
+            <span>Когда средств хватит, заявка автоматически вернётся в работу.</span>
+          </div>
+        </div>
+      )}
       {withdrawal.queuePosition && (
         <div className="details-queue">
           <CircleDot size={15} />
@@ -522,7 +533,7 @@ export function WithdrawalDetailsPage() {
       setConfirmOpen(false)
       void detailsQuery.refetch()
     } catch (error) {
-      toast.error('Не удалось отменить заявку', { description: getErrorMessage(error) })
+      toast.error('Отмена не подтверждена', { description: getErrorMessage(error) })
     }
   }
 
@@ -759,8 +770,8 @@ export function WithdrawalDetailsPage() {
         title="Отменить заявку?"
         description={
           <p>
-            Backend перепроверит наличие ордера перед отменой заявки{' '}
-            <strong>{withdrawal.publicId}</strong>.
+            Если к заявке <strong>{withdrawal.publicId}</strong> уже привязан ордер Bybit, отменить
+            её не получится.
           </p>
         }
         confirmLabel="Отменить заявку"

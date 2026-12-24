@@ -1,3 +1,4 @@
+import { fundingText } from '@/entities/withdrawal/model/funding'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   Banknote,
@@ -340,9 +341,11 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
       reset()
       toast.success(`Заявка ${created.publicId} создана`, {
         description:
-          created.status === 'QUEUED'
-            ? 'Заявка добавлена в очередь.'
-            : 'Сумма передана в обработку.',
+          created.status === 'WAITING_FOR_FUNDS'
+            ? fundingText(created)
+            : created.status === 'QUEUED'
+              ? 'Заявка добавлена в очередь.'
+              : 'Сумма передана в обработку.',
       })
     } catch (error) {
       toast.error('Не удалось создать заявку', {

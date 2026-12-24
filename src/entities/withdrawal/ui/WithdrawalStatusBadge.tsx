@@ -16,6 +16,7 @@ const statusConfig: Record<
   { label: string; tone: 'neutral' | 'info' | 'primary' | 'warning' | 'success' | 'danger' }
 > = {
   NEW: { label: 'Новая', tone: 'neutral' },
+  WAITING_FOR_FUNDS: { label: 'Ждёт пополнения', tone: 'warning' },
   QUEUED: { label: 'В очереди', tone: 'warning' },
   IN_WORK: { label: 'В работе', tone: 'primary' },
   CANCELLATION_PENDING: { label: 'Проверка отмены', tone: 'warning' },
@@ -31,6 +32,7 @@ const statusConfig: Record<
 const statusIcons: Record<WithdrawalStatus, typeof CircleDot> = {
   NEW: CircleDot,
   QUEUED: Clock3,
+  WAITING_FOR_FUNDS: Clock3,
   IN_WORK: LoaderCircle,
   CANCELLATION_PENDING: Clock3,
   PAYMENT_IN_PROGRESS: CircleDot,

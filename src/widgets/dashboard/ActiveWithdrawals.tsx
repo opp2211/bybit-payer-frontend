@@ -1,3 +1,4 @@
+import { fundingText } from '@/entities/withdrawal/model/funding'
 import { Ban, ListChecks, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -123,7 +124,7 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
       toast.success(`Заявка ${selectedForCancel.publicId} отменена`)
       setSelectedForCancel(null)
     } catch (mutationError) {
-      toast.error('Не удалось отменить заявку', {
+      toast.error('Отмена не подтверждена', {
         description: getErrorMessage(mutationError),
       })
     }
@@ -225,6 +226,8 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
                             )}
                             <OrderAmounts withdrawal={withdrawal} compact />
                           </>
+                        ) : withdrawal.status === 'WAITING_FOR_FUNDS' ? (
+                          <span>{fundingText(withdrawal)}</span>
                         ) : withdrawal.queuePosition ? (
                           <>
                             <span>Позиция в очереди</span>
@@ -269,8 +272,8 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
         description={
           <p>
             Заявка <strong>{selectedForCancel?.publicId}</strong> на сумму{' '}
-            <strong>{formatRub(selectedForCancel?.amountRub)}</strong> будет снята с обработки.
-            Backend повторно проверит, не появился ли по ней Bybit-ордер.
+            <strong>{formatRub(selectedForCancel?.amountRub)}</strong> будет снята с обработки. Если
+            к ней уже привязан ордер Bybit, отменить её не получится.
           </p>
         }
         confirmLabel="Отменить заявку"
