@@ -6,12 +6,10 @@ import {
   CircleDot,
   CreditCard,
   ExternalLink,
-  FileCheck2,
   FileText,
   Hash,
   ImageIcon,
   Landmark,
-  Mail,
   MessageSquareText,
   Phone,
   ReceiptText,
@@ -59,6 +57,7 @@ import {
   formatPhone,
   formatRub,
 } from '@/shared/lib/formatters'
+import { ReceiptHistory } from './ReceiptHistory'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -109,23 +108,6 @@ function DetailRow({ icon, label, value }: { icon: ReactNode; label: string; val
       </div>
     </div>
   )
-}
-
-function ReceiptStatus({ check }: { check: EmailReceiptCheck }) {
-  const tone =
-    check.verificationStatus === 'VERIFIED'
-      ? 'success'
-      : check.verificationStatus === 'FAILED'
-        ? 'danger'
-        : 'warning'
-  const label =
-    check.verificationStatus === 'VERIFIED'
-      ? 'Проверен'
-      : check.verificationStatus === 'FAILED'
-        ? 'Не прошёл'
-        : 'Найден'
-
-  return <Badge tone={tone}>{label}</Badge>
 }
 
 function ChatMessageItem({ message }: { message: ChatMessageLog }) {
@@ -527,8 +509,7 @@ export function WithdrawalDetailsPage() {
 
   if (!detailsQuery.data) return null
 
-  const { withdrawal, bybitCounterpartyVerifiedName, chatUnavailable, events, receiptChecks } =
-    detailsQuery.data
+  const { withdrawal, bybitCounterpartyVerifiedName, chatUnavailable, events } = detailsQuery.data
 
   const cancel = async () => {
     try {
@@ -657,77 +638,7 @@ export function WithdrawalDetailsPage() {
               bybitCounterpartyVerifiedName={bybitCounterpartyVerifiedName}
             />
 
-            <Card
-              title="Проверка чека"
-              description={`${receiptChecks.length} результатов`}
-              icon={<FileCheck2 size={17} />}
-            >
-              {receiptChecks.length === 0 ? (
-                <EmptyState
-                  title="Проверок пока нет"
-                  description="PDF-чек появится после получения письма."
-                  icon={<Mail size={21} />}
-                />
-              ) : (
-                <div className="receipt-list">
-                  {receiptChecks.map((check) => (
-                    <article className="receipt-check" key={check.id}>
-                      <button
-                        type="button"
-                        className="receipt-document"
-                        disabled={!check.pdfAvailable}
-                        onClick={() => setOpenedReceipt(check)}
-                      >
-                        <span className="receipt-document__icon">
-                          <FileText size={20} />
-                        </span>
-                        <span>
-                          <strong>{check.pdfFilename || 'PDF-чек'}</strong>
-                          <small>
-                            {check.pdfAvailable ? 'Открыть документ' : 'Файл не сохранён'}
-                          </small>
-                        </span>
-                        <ReceiptStatus check={check} />
-                      </button>
-                      <div className="receipt-check__grid">
-                        <div>
-                          <span>Сумма</span>
-                          <strong>{formatRub(check.parsedAmountRub)}</strong>
-                        </div>
-                        <div>
-                          <span>Получатель</span>
-                          <strong>{check.parsedRecipientName || '-'}</strong>
-                        </div>
-                        <div>
-                          <span>Телефон</span>
-                          <strong>
-                            {check.parsedRecipientPhone
-                              ? formatPhone(check.parsedRecipientPhone)
-                              : '-'}
-                          </strong>
-                        </div>
-                        <div>
-                          <span>Банк</span>
-                          <strong>{check.parsedRecipientBank || '-'}</strong>
-                        </div>
-                        {check.parsedRecipientCard && (
-                          <div>
-                            <span>Карта</span>
-                            <strong>{check.parsedRecipientCard}</strong>
-                          </div>
-                        )}
-                      </div>
-                      {check.verificationError && (
-                        <div className="receipt-check__error">
-                          <TriangleAlert size={15} />
-                          {check.verificationError}
-                        </div>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </Card>
+            <ReceiptHistory details={detailsQuery.data} onOpen={setOpenedReceipt} />
           </div>
 
           <div className="details-column">

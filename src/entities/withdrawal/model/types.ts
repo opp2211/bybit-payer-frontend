@@ -149,7 +149,18 @@ export type ChatMessageLog = {
   error: string | null
 }
 
+export type ReceiptField = {
+  label: string
+  expected: string | null
+  actual: string | null
+  state: 'PASSED' | 'FAILED' | 'UNAVAILABLE' | 'DISABLED'
+  reason: string | null
+}
+
 export type EmailReceiptCheck = {
+  fields?: ReceiptField[]
+  partialPayment?: boolean
+  released?: boolean
   id: number
   bybitOrderId: string | null
   emailMessageId: string | null
@@ -178,6 +189,8 @@ export type WithdrawalDetails = {
   events: WithdrawalEvent[]
   chatMessages: ChatMessageLog[]
   chatUnavailable?: boolean
+  receiptAddress?: string | null
+  bybitOrderCreatedAt?: string | null
   receiptChecks: EmailReceiptCheck[]
 }
 
