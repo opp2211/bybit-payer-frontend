@@ -86,6 +86,7 @@ const EVENT_TITLES: Record<string, string> = {
   PDF_PARSED: 'Данные PDF-чека распознаны',
   VERIFICATION_SUCCEEDED: 'Чек успешно проверен',
   VERIFICATION_FAILED: 'Проверка чека не пройдена',
+  RELEASE_PENDING: 'Выполняется отпуск USDT',
   RELEASE_SUCCEEDED: 'USDT успешно отпущены',
   RELEASE_FAILED: 'Не удалось отпустить USDT',
   MANUAL_RELEASE_SUCCEEDED: 'USDT отпущены вручную',
@@ -540,15 +541,25 @@ export function WithdrawalDetailsPage() {
 
   const release = async () => {
     try {
-      await releaseMutation.mutateAsync({
+      const result = await releaseMutation.mutateAsync({
         workspacePublicId: selectedWorkspaceId,
         withdrawalPublicId,
       })
-      toast.success(`Ордер заявки ${withdrawal.publicId} отпущен`)
+      if (result.releasePending) {
+        toast.info('Выполняется отпуск USDT. Статус обновится автоматически.')
+      } else if (result.status === 'COMPLETED') {
+        toast.success(`Ордер заявки ${withdrawal.publicId} отпущен`)
+      } else {
+        toast.error(result.lastError || 'Проверьте состояние ордера на Bybit')
+      }
       setReleaseConfirmOpen(false)
       void detailsQuery.refetch()
     } catch (error) {
-      toast.error('Не удалось отпустить ордер', { description: getErrorMessage(error) })
+      setReleaseConfirmOpen(false)
+      void detailsQuery.refetch()
+      toast.error('Не удалось подтвердить отпуск. Проверьте статус ордера.', {
+        description: getErrorMessage(error),
+      })
     }
   }
 
@@ -760,7 +771,7 @@ export function WithdrawalDetailsPage() {
       />
 
       <ConfirmDialog
-        open={releaseConfirmOpen}
+        open={releaseConfirmOpen && withdrawal.canRelease}
         title="Отпустить ордер?"
         description={
           <p>

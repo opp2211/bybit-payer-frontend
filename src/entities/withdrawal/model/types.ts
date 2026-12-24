@@ -93,6 +93,7 @@ export type Withdrawal = {
   lastWarning: string | null
   createdByUsername: string | null
   canCancel: boolean
+  releasePending?: boolean
   canRelease: boolean
 }
 

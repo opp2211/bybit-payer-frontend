@@ -1,4 +1,4 @@
-import { Ban, ListChecks, TriangleAlert, Unlock } from 'lucide-react'
+import { Ban, ListChecks, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -18,7 +18,6 @@ import {
 import { OrderAmounts } from '@/entities/withdrawal/ui/OrderAmounts'
 import { WithdrawalStatusBadge } from '@/entities/withdrawal/ui/WithdrawalStatusBadge'
 import { useCancelWithdrawal } from '@/features/cancel-withdrawal/model/useCancelWithdrawal'
-import { useReleaseWithdrawal } from '@/features/release-withdrawal/model/useReleaseWithdrawal'
 import { useWorkspace } from '@/features/workspace/model/useWorkspace'
 import { getErrorMessage } from '@/shared/lib/errors'
 import {
@@ -97,9 +96,7 @@ function getPaymentContext(withdrawal: Withdrawal): string {
 export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props) {
   const { selectedWorkspaceId } = useWorkspace()
   const [selectedForCancel, setSelectedForCancel] = useState<Withdrawal | null>(null)
-  const [selectedForRelease, setSelectedForRelease] = useState<Withdrawal | null>(null)
   const cancelMutation = useCancelWithdrawal()
-  const releaseMutation = useReleaseWithdrawal()
   const navigate = useNavigate()
   const formatRub = (value: number | null | undefined) =>
     value == null && selectedForCancel?.amountMode === 'RANGE'
@@ -127,23 +124,6 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
       setSelectedForCancel(null)
     } catch (mutationError) {
       toast.error('Не удалось отменить заявку', {
-        description: getErrorMessage(mutationError),
-      })
-    }
-  }
-
-  const releaseSelected = async () => {
-    if (!selectedForRelease || !selectedWorkspaceId) return
-
-    try {
-      await releaseMutation.mutateAsync({
-        workspacePublicId: selectedWorkspaceId,
-        withdrawalPublicId: selectedForRelease.publicId,
-      })
-      toast.success(`Ордер заявки ${selectedForRelease.publicId} отпущен`)
-      setSelectedForRelease(null)
-    } catch (mutationError) {
-      toast.error('Не удалось отпустить ордер', {
         description: getErrorMessage(mutationError),
       })
     }
@@ -273,17 +253,6 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
                             <span className="action-label">Отменить</span>
                           </Button>
                         )}
-                        {withdrawal.canRelease && (
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            icon={<Unlock size={15} />}
-                            aria-label={`Отпустить ордер заявки ${withdrawal.publicId}`}
-                            onClick={() => setSelectedForRelease(withdrawal)}
-                          >
-                            <span className="action-label">Отпустить ордер</span>
-                          </Button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -309,22 +278,6 @@ export function ActiveWithdrawals({ data = [], loading, error, onRetry }: Props)
         loading={cancelMutation.isPending}
         onClose={() => setSelectedForCancel(null)}
         onConfirm={cancelSelected}
-      />
-
-      <ConfirmDialog
-        open={Boolean(selectedForRelease)}
-        title="Отпустить ордер?"
-        description={
-          <p>
-            Система не смогла проверить оплату по чеку с почты. Используйте ручное подтверждение
-            только после проверки оплаты.
-          </p>
-        }
-        confirmLabel="Отпустить ордер"
-        tone="danger"
-        loading={releaseMutation.isPending}
-        onClose={() => setSelectedForRelease(null)}
-        onConfirm={releaseSelected}
       />
     </>
   )

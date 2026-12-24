@@ -15,8 +15,12 @@ export function useReleaseWithdrawal() {
     onSuccess: (released, { workspacePublicId, withdrawalPublicId }) => {
       queryClient.setQueryData<Withdrawal[]>(
         withdrawalKeys.active(workspacePublicId),
-        (current = []) => current.filter((item) => item.id !== released.id),
+        (current = []) =>
+          released.status === 'COMPLETED'
+            ? current.filter((item) => item.id !== released.id)
+            : current.map((item) => (item.id === released.id ? released : item)),
       )
+      void queryClient.invalidateQueries({ queryKey: withdrawalKeys.active(workspacePublicId) })
       void queryClient.invalidateQueries({ queryKey: withdrawalKeys.completed(workspacePublicId) })
       void queryClient.invalidateQueries({
         queryKey: withdrawalKeys.details(workspacePublicId, withdrawalPublicId),
