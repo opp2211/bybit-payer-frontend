@@ -206,6 +206,8 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
     register,
     handleSubmit,
     reset,
+    clearErrors,
+    trigger,
     setValue,
     control,
     formState: { errors },
@@ -252,11 +254,19 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
 
   useEffect(() => {
     if (previousAmountModeRef.current === amountMode) return
-    setValue('amountRub', undefined, { shouldDirty: true, shouldValidate: true })
-    setValue('amountMinRub', undefined, { shouldDirty: true, shouldValidate: true })
-    setValue('amountMaxRub', undefined, { shouldDirty: true, shouldValidate: true })
+    setValue('amountRub', undefined, { shouldDirty: true })
+    setValue('amountMinRub', undefined, { shouldDirty: true })
+    setValue('amountMaxRub', undefined, { shouldDirty: true })
+    clearErrors(['amountRub', 'amountMinRub', 'amountMaxRub'])
     previousAmountModeRef.current = amountMode
-  }, [amountMode, setValue])
+  }, [amountMode, clearErrors, setValue])
+
+  useEffect(() => {
+    // Ошибка сравнения относится к максимуму, даже если изменили минимум.
+    if (amountMode === 'RANGE' && amountMinRub != null && amountMaxRub != null) {
+      void trigger(['amountMinRub', 'amountMaxRub'])
+    }
+  }, [amountMode, amountMinRub, amountMaxRub, trigger])
 
   const previewPayload = useMemo<CreateWithdrawalRequest | null>(() => {
     const fixedMode = amountMode === 'FIXED'

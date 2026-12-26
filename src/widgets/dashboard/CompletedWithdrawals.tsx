@@ -23,6 +23,7 @@ import {
   formatCardNumber,
   formatDateTime,
   formatPhone,
+  formatRub,
 } from '@/shared/lib/formatters'
 import { Badge } from '@/shared/ui/Badge'
 import { Button } from '@/shared/ui/Button'
@@ -140,10 +141,15 @@ export function CompletedWithdrawals({ data = [], loading, error, onRetry }: Pro
                     <div className="cell-primary">
                       <CopyValue
                         className="withdrawal-amount-copy"
-                        value={getWithdrawalAmountCopyValue(withdrawal)}
-                        successMessage="Сумма заявки скопирована"
+                        value={
+                          withdrawal.bybitOrderAmountRub?.toString() ??
+                          getWithdrawalAmountCopyValue(withdrawal)
+                        }
+                        successMessage="Сумма скопирована"
                       >
-                        {getWithdrawalAmountText(withdrawal)}
+                        {withdrawal.bybitOrderAmountRub == null
+                          ? getWithdrawalAmountText(withdrawal)
+                          : formatRub(withdrawal.bybitOrderAmountRub)}
                       </CopyValue>
                       <span className="mono">{withdrawal.publicId}</span>
                     </div>

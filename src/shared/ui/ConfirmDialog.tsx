@@ -9,6 +9,7 @@ type Props = {
   title: string
   description: ReactNode
   confirmLabel: string
+  cancelLabel?: string
   loading?: boolean
   tone?: 'primary' | 'danger'
   onConfirm: () => void
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = 'Не отменять',
   loading = false,
   tone = 'primary',
   onConfirm,
@@ -65,7 +67,7 @@ export function ConfirmDialog({
         <div className="dialog__description">{description}</div>
         <div className="dialog__actions">
           <Button variant="secondary" onClick={onClose} disabled={loading}>
-            Не отменять
+            {cancelLabel}
           </Button>
           <Button variant={tone} onClick={onConfirm} loading={loading}>
             {confirmLabel}

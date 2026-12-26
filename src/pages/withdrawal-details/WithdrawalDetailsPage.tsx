@@ -522,6 +522,11 @@ export function WithdrawalDetailsPage() {
   if (!detailsQuery.data) return null
 
   const { withdrawal, bybitCounterpartyVerifiedName, chatUnavailable, events } = detailsQuery.data
+  const releaseRecipient =
+    withdrawal.recipientName ||
+    (withdrawal.recipientCardNumber
+      ? `Карта •••• ${withdrawal.recipientCardNumber.slice(-4)}`
+      : null)
 
   const cancel = async () => {
     try {
@@ -785,11 +790,32 @@ export function WithdrawalDetailsPage() {
         open={releaseConfirmOpen && withdrawal.canRelease}
         title="Отпустить ордер?"
         description={
-          <p>
-            Контрагент получит USDT. Используйте ручное подтверждение только после проверки оплаты.
-          </p>
+          <>
+            <p>
+              Ордер Bybit <strong>{withdrawal.bybitOrderId}</strong>
+            </p>
+            <p>
+              Получатель выплаты — <strong>{releaseRecipient ?? '—'}</strong>
+            </p>
+            <p>
+              Сумма — <strong>{formatRub(withdrawal.bybitOrderAmountRub)}</strong>
+            </p>
+            <p>
+              {withdrawal.bybitOrderFeeUsdt == null
+                ? 'Сумма без комиссии'
+                : 'К списанию с комиссией'}{' '}
+              —{' '}
+              <strong>
+                {withdrawal.bybitOrderTotalUsdt == null
+                  ? 'нет данных'
+                  : `${withdrawal.bybitOrderTotalUsdt.toLocaleString('ru-RU', { maximumFractionDigits: 8 })} USDT`}
+              </strong>
+            </p>
+            <p>Подтверждайте отпуск только после проверки оплаты.</p>
+          </>
         }
-        confirmLabel="Отпустить ордер"
+        cancelLabel="Назад"
+        confirmLabel="Отпустить USDT"
         tone="danger"
         loading={releaseMutation.isPending}
         onClose={() => setReleaseConfirmOpen(false)}
