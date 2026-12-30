@@ -62,6 +62,14 @@ export const withdrawalApi = {
         method: 'POST',
       },
     ),
+  sendRequisites: (workspacePublicId: string, withdrawalPublicId: string, bybitOrderId: string) =>
+    apiRequest<void>(
+      `/api/workspaces/${workspacePublicId}/withdrawals/${withdrawalPublicId}/requisites`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ bybitOrderId }),
+      },
+    ),
   sendChatMessage: (workspacePublicId: string, withdrawalPublicId: string, message: string) =>
     apiRequest<void>(
       `/api/workspaces/${workspacePublicId}/withdrawals/${withdrawalPublicId}/chat/messages`,

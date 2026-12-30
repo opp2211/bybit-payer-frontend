@@ -592,6 +592,11 @@
   color: var(--color-text-muted);
 }
 
+.deal-chat__requisites {
+  display: grid;
+  padding: 12px 16px;
+}
+
 .deal-chat__composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

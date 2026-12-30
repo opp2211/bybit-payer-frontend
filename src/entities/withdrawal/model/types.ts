@@ -4,6 +4,7 @@ export type WithdrawalStatus =
   | 'WAITING_FOR_FUNDS'
   | 'IN_WORK'
   | 'CANCELLATION_PENDING'
+  | 'WAITING_FOR_REQUISITES'
   | 'PAYMENT_IN_PROGRESS'
   | 'PAYMENT_VERIFICATION'
   | 'APPEAL'
@@ -67,6 +68,7 @@ export type Withdrawal = {
   payerBankType: PayerBankType
   payerBankTypeTitle: string
   requireSenderFirstParty?: boolean | null
+  sendRequisitesImmediately: boolean
   withdrawalMethod?: WithdrawalMethod | null
   withdrawalMethodTitle?: string | null
   autoReleaseEnabled: boolean
@@ -212,6 +214,7 @@ export type CreateWithdrawalRequest = {
   thirdPartyTransfer: boolean
   payerBankType: PayerBankType
   requireSenderFirstParty: boolean
+  sendRequisitesImmediately: boolean
   withdrawalMethod: WithdrawalMethod
 }
 

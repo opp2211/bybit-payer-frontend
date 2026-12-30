@@ -84,6 +84,7 @@ const schema = z
     amountMaxRub: optionalIntegerAmountSchema,
     payerBankType: z.enum(payerBankTypeValues),
     requireSenderFirstParty: z.boolean(),
+    sendRequisitesImmediately: z.boolean(),
     withdrawalMethod: z.enum(withdrawalMethodValues),
     thirdPartyTransfer: z.boolean(),
     recipientPhone: z.string().trim(),
@@ -226,7 +227,8 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
       recipientCardTbank: false,
       thirdPartyTransfer: true,
       payerBankType: 'TBANK_AUTO',
-      requireSenderFirstParty: false,
+      requireSenderFirstParty: true,
+      sendRequisitesImmediately: false,
       withdrawalMethod: 'SBP',
     },
   })
@@ -288,6 +290,7 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
       amountMaxRub: rangeMode ? amountMaxRub! : null,
       payerBankType,
       requireSenderFirstParty: Boolean(requireSenderFirstParty),
+      sendRequisitesImmediately: false,
       withdrawalMethod,
       thirdPartyTransfer: Boolean(thirdPartyTransfer),
       recipientCardTbank: withdrawalMethod === 'CARD_NUMBER' && Boolean(recipientCardTbank),
@@ -336,6 +339,7 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
         amountMaxRub: fixedMode ? null : values.amountMaxRub!,
         payerBankType: values.payerBankType,
         requireSenderFirstParty: values.requireSenderFirstParty,
+        sendRequisitesImmediately: values.sendRequisitesImmediately,
         withdrawalMethod: values.withdrawalMethod,
         thirdPartyTransfer: values.thirdPartyTransfer,
         recipientCardTbank: isCard ? values.recipientCardTbank : false,
@@ -393,6 +397,10 @@ export function CreateWithdrawalForm({ workspacePublicId }: Props) {
         <label className="form-checkbox">
           <input type="checkbox" {...register('requireSenderFirstParty')} />
           <span>Требовать 1 лицо от отправителя</span>
+        </label>
+        <label className="form-checkbox">
+          <input type="checkbox" {...register('sendRequisitesImmediately')} />
+          <span>Отправлять реквизиты сразу</span>
         </label>
 
         <fieldset className="form-field payer-bank-field">

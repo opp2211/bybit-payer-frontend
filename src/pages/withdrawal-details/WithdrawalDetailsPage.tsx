@@ -32,7 +32,8 @@ import {
   getWithdrawalAmountText,
 } from '@/entities/withdrawal/lib/amounts'
 import { withdrawalApi } from '@/entities/withdrawal/api/withdrawal-api'
-import { useWithdrawalDetailsQuery } from '@/entities/withdrawal/model/queries'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { withdrawalKeys, useWithdrawalDetailsQuery } from '@/entities/withdrawal/model/queries'
 import {
   getEffectiveWithdrawalMethod,
   getPayerBankTypeTitle,
@@ -79,6 +80,7 @@ const EVENT_TITLES: Record<string, string> = {
   ORDER_CANCELLED: 'Ордер Bybit отменён',
   ORDER_COMPLETED_EXTERNALLY: 'Ордер завершён на стороне Bybit',
   WITHDRAWAL_RETURNED_TO_WORK: 'Заявка возвращена в работу',
+  REQUISITES_REQUESTED: 'Оператор запросил отправку реквизитов',
   REQUISITES_SENT: 'Реквизиты отправлены в чат',
   CHAT_MESSAGE_SENT: 'Оператор отправил сообщение',
   ORDER_PAID: 'Покупатель отметил оплату',
@@ -463,6 +465,25 @@ export function WithdrawalDetailsPage() {
   )
   const cancelMutation = useCancelWithdrawal()
   const markSeenMutation = useMarkWithdrawalSeen()
+  const queryClient = useQueryClient()
+  const requisites = useMutation({
+    mutationFn: (orderId: string) =>
+      withdrawalApi.sendRequisites(selectedWorkspaceId!, withdrawalPublicId, orderId),
+    onError: (error) => {
+      toast.error('Не удалось подтвердить отправку реквизитов', {
+        description: getErrorMessage(error),
+      })
+    },
+    onSettled: async () => {
+      if (!selectedWorkspaceId) return
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: withdrawalKeys.details(selectedWorkspaceId, withdrawalPublicId),
+        }),
+        queryClient.invalidateQueries({ queryKey: withdrawalKeys.active(selectedWorkspaceId) }),
+      ])
+    },
+  })
   const releaseMutation = useReleaseWithdrawal()
   const sendMessageMutation = useSendChatMessage(selectedWorkspaceId ?? '', withdrawalPublicId)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -707,6 +728,19 @@ export function WithdrawalDetailsPage() {
                 <div ref={chatEndRef} />
               </div>
 
+              {withdrawal.status === 'WAITING_FOR_REQUISITES' && withdrawal.bybitOrderId && (
+                <div className="deal-chat__requisites">
+                  <Button
+                    type="button"
+                    icon={<CreditCard size={16} />}
+                    loading={requisites.isPending}
+                    disabled={!selectedWorkspaceId || requisites.isPending}
+                    onClick={() => requisites.mutate(withdrawal.bybitOrderId!)}
+                  >
+                    Отправить реквизиты
+                  </Button>
+                </div>
+              )}
               <form className="deal-chat__composer" onSubmit={(event) => void sendMessage(event)}>
                 <textarea
                   value={messageText}
